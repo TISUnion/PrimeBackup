@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import List, Optional, Dict, Set, ContextManager, Iterable
 from typing import Tuple
 
-from typing_extensions import override
+from typing_extensions import TypeGuard, override
 
 from prime_backup.action import Action
 from prime_backup.action.helpers.backup_finalizer import BackupFinalizer
@@ -218,6 +218,14 @@ class CreateBackupAction(Action[BackupInfo]):
 				return True
 		return False
 
+	@classmethod
+	def __is_file_with_chunked_blob(cls, file: Optional[schema.File]) -> TypeGuard[schema.File]:
+		return (
+				file is not None and
+				file.blob_id is not None and
+				file.blob_storage_method == BlobStorageMethod.chunked.value
+		)
+
 	def __cache_previous_chunks_for_fixed_auto(self, session: DbSession, scan_result: _ScanResult):
 		previous_file_chunks = self.__pre_calc_result.previous_file_chunks
 		previous_file_chunks.clear()
@@ -229,7 +237,7 @@ class CreateBackupAction(Action[BackupInfo]):
 
 		wanted_file_blobs: List[Tuple[Path, int]] = []  # list of (file path, blob id)
 		for file_entry in scan_result.all_files:
-			if not file_entry.is_file() or file_entry.path in self.__pre_calc_result.reused_files:
+			if not file_entry.is_file() or file_entry.path in self.__pre_calc_result.stat_unchanged_files:
 				continue
 
 			rel_path = file_entry.path.relative_to(self.__source_path)
@@ -237,11 +245,7 @@ class CreateBackupAction(Action[BackupInfo]):
 				continue
 
 			previous_file = self.__pre_calc_result.previous_backup_files.get(rel_path.as_posix())
-			if (
-					previous_file is None or
-					previous_file.blob_id is None or
-					previous_file.blob_storage_method != BlobStorageMethod.chunked.value
-			):
+			if not self.__is_file_with_chunked_blob(previous_file):
 				continue
 
 			blob_id = previous_file.blob_id
@@ -374,6 +378,8 @@ class CreateBackupAction(Action[BackupInfo]):
 	def __create_backup(self, session_context: ContextManager[DbSession], session: DbSession, pack_writer: PackWriter, blob_recorder: BlobRecorder) -> BackupInfo:
 		pre_calc_result = self.__pre_calc_result
 		file_path_to_db_path = self.__file_path_to_db_path
+		is_file_with_chunked_blob = self.__is_file_with_chunked_blob
+		time_costs = self.__time_costs
 
 		class FileLookup(BlobCreateFileLookup):
 			@override
@@ -382,7 +388,19 @@ class CreateBackupAction(Action[BackupInfo]):
 
 			@override
 			def get_previous_chunks(self, src_path: Path) -> Optional[List[PrettyChunk]]:  # real-world path
-				return pre_calc_result.previous_file_chunks.get(src_path)
+				previous_file_chunks = pre_calc_result.previous_file_chunks
+				if (chunks := previous_file_chunks.get(src_path)) is not None:
+					return chunks
+
+				previous_file = pre_calc_result.stat_unchanged_files.get(src_path)
+				if not is_file_with_chunked_blob(previous_file):
+					return None
+				blob_id = previous_file.blob_id
+				assert blob_id is not None
+				with time_costs.measure_time_cost(CreateBackupTimeCostKey.kind_db):
+					chunks = session.batch_get_blob_pretty_chunks([blob_id])[blob_id]
+				previous_file_chunks[src_path] = chunks
+				return chunks
 
 			@override
 			def previous_backup_has_chunked_file(self, src_path: Path) -> bool:  # real-world path

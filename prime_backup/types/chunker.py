@@ -4,7 +4,7 @@ import mmap
 import os
 from abc import abstractmethod, ABC
 from pathlib import Path
-from typing import TYPE_CHECKING, List, Generator, IO, Optional, Iterable, Dict, Iterator, Callable, Tuple, Type
+from typing import TYPE_CHECKING, List, Generator, IO, Optional, Iterable, Dict, Iterator, Tuple, Type
 
 from typing_extensions import override
 
@@ -255,32 +255,31 @@ class _FixedSizeChunker(Chunker, ABC):
 
 
 class _MmapFileIterator:
-	__data: memoryview
-	__closer: Callable[[], None]
+	__WINDOW_SIZE = 8 * 1024 * 1024
 
 	def __init__(self, file_path: Path):
 		self.__file_size = os.path.getsize(file_path)
-		if self.__file_size == 0:
-			self.__data = memoryview(b'')
-			self.__closer = lambda: None
-		else:
-			file = open(file_path, 'rb')
-			self.__data = memoryview(mmap.mmap(file.fileno(), length=self.__file_size, access=mmap.ACCESS_READ))
-			self.__closer = file.close
+		self.__file = open(file_path, 'rb') if self.__file_size > 0 else None
 
 	def __enter__(self):
 		return self
 
 	def __exit__(self, exc_type, exc_val, exc_tb):
-		self.__data = memoryview(b'')
-		self.__closer()
+		if self.__file is not None:
+			self.__file.close()
 
 	def iterate(self, chunk_size: int) -> Iterable[Tuple[int, memoryview]]:
-		offset = 0
-		while offset < self.__file_size:
-			buf = memoryview(self.__data[offset: offset + chunk_size])
-			yield offset, buf
-			offset += len(buf)
+		if self.__file is None:
+			return
+		fd = self.__file.fileno()
+		window_size = max(1, self.__WINDOW_SIZE // chunk_size) * chunk_size
+		for window_start in range(0, self.__file_size, window_size):
+			map_start = window_start - window_start % mmap.ALLOCATIONGRANULARITY
+			map_end = min(window_start + window_size, self.__file_size)
+			window = memoryview(mmap.mmap(fd, map_end - map_start, access=mmap.ACCESS_READ, offset=map_start))
+			for offset in range(window_start, map_end, chunk_size):
+				start = offset - map_start
+				yield offset, window[start:start + chunk_size]
 
 
 class FixedSizeFileChunker(_FixedSizeChunker):

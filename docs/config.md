@@ -678,7 +678,8 @@ This feature is only effective when the job is in interval mode
 #### require_online_players
 
 If set to `true`, scheduled backups will only run normally when players are present on the server.
-If all players logged out, then after the next scheduled backup is created, no more scheduled backup will be created
+If all players logged out, then after the next scheduled backup is created, no more scheduled backup will be created.
+Even if that backup attempt fails, subsequent scheduled backups are skipped until a player joins again.
 
 Example timeline:
 

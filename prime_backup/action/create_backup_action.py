@@ -279,6 +279,10 @@ class CreateBackupAction(Action[BackupInfo]):
 			)
 		except BlobPrecalculateResult.SizeMismatched:
 			return None  # the file keeps changing, so it's not good to create a pre-calc result for it
+		except FileNotFoundError as e:
+			if e.filename != str(path):
+				raise
+			return None
 
 	def __pre_calculate_hash_and_chunks(self, session: DbSession, blob_allocator: BlobAllocator, scan_result: _ScanResult):
 		hashes_and_chunks = self.__pre_calc_result.hashes_and_chunks
@@ -353,7 +357,8 @@ class CreateBackupAction(Action[BackupInfo]):
 		blob: Optional[schema.Blob] = None
 		content: Optional[bytes] = None
 		if stat.S_ISREG(st.st_mode):
-			goc_result = yield from blob_allocator.get_or_create_blob(path, st)
+			with SourceFileNotFoundWrapper.wrap(path):
+				goc_result = yield from blob_allocator.get_or_create_blob(path, st)
 			blob = goc_result.blob
 			st = goc_result.st
 			# notes: st.st_size might be incorrect, use blob.raw_size instead if needed

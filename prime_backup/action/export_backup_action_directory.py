@@ -266,6 +266,8 @@ class ExportBackupToDirectoryAction(_ExportBackupActionBase):
 		file_path = self.output_path / item.path
 		if os.path.lexists(file_path):
 			trash_bin.add(file_path, item.path)
+		elif not self.restore_mode:
+			trash_bin.add_absent(file_path)
 		file_path.parent.mkdir(parents=True, exist_ok=True)
 
 	def __export_file(
@@ -400,7 +402,7 @@ class ExportBackupToDirectoryAction(_ExportBackupActionBase):
 					target_path = self.output_path / target
 					if os.path.lexists(target_path):
 						export_temp_dir.trash_bin.add(target_path, Path(target))
-					elif reuse_unchanged_files:
+					else:
 						export_temp_dir.trash_bin.add_absent(target_path)
 
 			# parent dir first, so the parent will be added to trash-bin first

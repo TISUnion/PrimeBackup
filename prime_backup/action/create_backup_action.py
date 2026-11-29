@@ -103,12 +103,6 @@ class CreateBackupAction(Action[BackupInfo]):
 				self.logger.warning("Skipping backup path {!r} cuz it's not inside the source path {!r}".format(str(full_path), str(self.__source_path)))
 				return
 
-			if ignore_or_retained_patterns.match_file(rel_path) or self.config.backup.is_file_ignore_by_deprecated_ignored_files(rel_path.name):
-				ignored_or_retained_paths.append(rel_path)
-				if is_root_target:
-					self.logger.warning('Backup target {!r} is ignored or retained by config'.format(str(rel_path)))
-				return
-
 			if full_path in visited_path:
 				return
 			visited_path.add(full_path)
@@ -121,6 +115,13 @@ class CreateBackupAction(Action[BackupInfo]):
 				return
 
 			entry = _ScanResultEntry(full_path, st)
+			match_path = rel_path.as_posix() + ('/' if entry.is_dir() else '')
+			if ignore_or_retained_patterns.match_file(match_path) or self.config.backup.is_file_ignore_by_deprecated_ignored_files(rel_path.name):
+				ignored_or_retained_paths.append(rel_path)
+				if is_root_target:
+					self.logger.warning('Backup target {!r} is ignored or retained by config'.format(str(rel_path)))
+				return
+
 			result.all_files.append(entry)
 			if is_root_target:
 				result.root_targets.append(rel_path.as_posix())
@@ -143,10 +144,11 @@ class CreateBackupAction(Action[BackupInfo]):
 		with self.__time_costs.measure_time_cost(CreateBackupTimeCostKey.kind_fs) as scan_cost:
 			target_patterns = self.config.backup.targets_spec
 			target_paths: List[Path] = []
-			for candidate_target_name in sorted(os.listdir(self.__source_path)):
-				candidate_target_path = self.__source_path / candidate_target_name
-				if target_patterns.match_file(candidate_target_name):
-					target_paths.append(candidate_target_path)
+			with os.scandir(self.__source_path) as candidates:
+				for candidate in sorted(candidates, key=lambda entry: entry.name):
+					match_path = candidate.name + ('/' if candidate.is_dir(follow_symlinks=False) else '')
+					if target_patterns.match_file(match_path):
+						target_paths.append(self.__source_path / candidate.name)
 
 			self.logger.debug(f'Scan file found {len(target_paths)} targets, {target_paths[:10]=}')
 			for target_path in target_paths:

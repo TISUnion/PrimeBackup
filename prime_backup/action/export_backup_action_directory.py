@@ -8,7 +8,7 @@ import stat
 import threading
 import time
 from pathlib import Path
-from typing import Optional, List, Dict, Tuple
+from typing import Optional, List, Dict, Set, Tuple
 
 from typing_extensions import override, Unpack
 
@@ -119,14 +119,20 @@ class _FileRetainer:
 				self.__file_mappings[dst_path] = src_path
 		self.logger.debug('Relocated {} retained files'.format(len(self.__file_mappings)))
 
-	def move_back(self):
+	def move_back(self) -> Set[Path]:
+		replaced_exported_dirs: Set[Path] = set()
 		for tmp_path, origin_path in list(self.__file_mappings.items()):
 			origin_path.parent.mkdir(parents=True, exist_ok=True)
+			if stat.S_ISDIR(tmp_path.lstat().st_mode) and not origin_path.is_symlink() and origin_path.is_dir():
+				self.logger.warning('Replacing restored directory {!r} with the retained directory'.format(origin_path.as_posix()))
+				shutil.rmtree(origin_path)
+				replaced_exported_dirs.add(origin_path)
 			shutil.move(tmp_path, origin_path)
 			self.__file_mappings.pop(tmp_path)
 			self.__moved_back_mappings[tmp_path] = origin_path
 		if self.retain_dir.is_dir():
 			shutil.rmtree(self.retain_dir)
+		return replaced_exported_dirs
 
 	def rollback_move_back(self):
 		for tmp_path, origin_path in reversed(list(self.__moved_back_mappings.items())):
@@ -350,6 +356,7 @@ class ExportBackupToDirectoryAction(_ExportBackupActionBase):
 			self,
 			directories: 'queue.Queue[ExportBackupToDirectoryAction._ExportedDirectory]',
 			failures: ExportFailures,
+			replaced_exported_dirs: Set[Path],
 	):
 		def get_file_path(directory: ExportBackupToDirectoryAction._ExportedDirectory) -> str:
 			return directory.file.path
@@ -360,6 +367,8 @@ class ExportBackupToDirectoryAction(_ExportBackupActionBase):
 				key=get_file_path,
 				reverse=True,
 		):
+			if replaced_exported_dirs and (directory.path in replaced_exported_dirs or not replaced_exported_dirs.isdisjoint(directory.path.parents)):
+				continue
 			with failures.handling_exception(directory.file):
 				self.__set_attrs(directory.file, directory.path)
 
@@ -432,10 +441,8 @@ class ExportBackupToDirectoryAction(_ExportBackupActionBase):
 			directories = self.__export_items(ts_bcg, export_items, failures, reuser)
 
 			# restore retained files before setting directory attrs
-			if export_temp_dir.retainer is not None:
-				export_temp_dir.retainer.move_back()
-
-			self.__set_directory_attrs(directories, failures)
+			replaced_exported_dirs = export_temp_dir.retainer.move_back() if export_temp_dir.retainer is not None else set()
+			self.__set_directory_attrs(directories, failures, replaced_exported_dirs)
 			if reuser is not None:
 				reuser.commit()
 

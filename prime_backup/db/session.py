@@ -1415,7 +1415,7 @@ class DbSession:
 
 		def list_one_fileset(fileset_id: int) -> List[schema.File]:
 			s = select(schema.File).where(schema.File.fileset_id == fileset_id)
-			s = s.where(or_(schema.File.path == dir_path, schema.File.path.startswith(dir_path + '/')))
+			s = s.where(or_(schema.File.path == dir_path, func.instr(schema.File.path, dir_path + '/') == 1))
 			return _list_it(self.session.execute(s).scalars().all())
 
 		backup = self.__convert_backup_or_backup_id_to_backup(backup_or_backup_id)

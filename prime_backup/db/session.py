@@ -1445,6 +1445,18 @@ class DbSession:
 			where(schema.File.fileset_id == fileset_id)
 		).scalar_one())
 
+	def calc_overridden_or_removed_base_file_stored_size_sum(self, delta: schema.Fileset) -> int:
+		replaced_paths = select(schema.File.path).where(
+			schema.File.fileset_id == delta.id,
+			schema.File.role.in_((FileRole.delta_override.value, FileRole.delta_remove.value)),
+		)
+		return _int_or_0(self.session.execute(
+			select(func.sum(schema.File.blob_stored_size)).where(
+				schema.File.fileset_id == delta.base_id,
+				schema.File.path.in_(replaced_paths),
+			)
+		).scalar_one())
+
 	# ==================================== Fileset ====================================
 
 	class CreateFilesetKwargs(TypedDict):

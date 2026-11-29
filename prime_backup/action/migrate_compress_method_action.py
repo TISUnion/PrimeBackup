@@ -210,17 +210,19 @@ class MigrateCompressMethodAction(Action[SizeDiff]):
 		backup_ids = session.get_backup_ids_by_fileset_ids(list(fileset_ids))
 		self.logger.info('Syncing {} affected filesets and {} associated backups'.format(len(fileset_ids), len(backup_ids)))
 
-		filesets = session.get_filesets(list(fileset_ids))
-		for fileset in filesets.values():
-			fileset.file_stored_size_sum = session.calc_file_stored_size_sum(fileset.id)
-
 		all_backup_fileset_ids: Set[int] = set()
 		backups = list(session.get_backups(backup_ids).values())
 		for backup in backups:
 			all_backup_fileset_ids.add(backup.fileset_id_base)
 			all_backup_fileset_ids.add(backup.fileset_id_delta)
-		more_filesets = session.get_filesets(list(all_backup_fileset_ids.difference(fileset_ids)))
-		filesets.update(more_filesets)  # batch query, faster
+
+		filesets = session.get_filesets(list(fileset_ids | all_backup_fileset_ids))
+		for fileset in filesets.values():
+			if fileset.id in fileset_ids or fileset.base_id in fileset_ids:
+				stored_size = session.calc_file_stored_size_sum(fileset.id)
+				if fileset.base_id != 0:
+					stored_size -= session.calc_overridden_or_removed_base_file_stored_size_sum(fileset)
+				fileset.file_stored_size_sum = stored_size
 
 		for backup in backups:
 			fs_base = filesets[backup.fileset_id_base]

@@ -209,11 +209,11 @@ class ZipBackupReader(PackedBackupFileReader):
 			self.member = member
 
 			mode = (self.member.external_attr >> 16) & 0xFFFF
-			if mode == 0:
-				if self.path.endswith('/'):
-					mode = stat.S_IFDIR | 0o755
+			if stat.S_IFMT(mode) == 0:
+				if member.is_dir():
+					mode = stat.S_IFDIR | (mode or 0o755)
 				else:
-					mode = stat.S_IFREG | 0o644
+					mode = stat.S_IFREG | (mode or 0o644)
 			self.__mode = mode
 
 		@property

@@ -208,6 +208,15 @@ class ImportBackupAction(Action[BackupInfo]):
 
 	def __import_packed_backup_file(self, session: DbSession, file_holder: PackedBackupFileHolder) -> schema.Backup:
 		meta: Optional[BackupMeta] = None
+		meta_obj: Optional[PackedBackupFileMember] = None
+		members: List[PackedBackupFileMember] = []
+		for member in file_holder.list_member():
+			if self.__format_path(member.path) == BACKUP_META_FILE_NAME and not member.is_dir():
+				if self.meta_override is None and not member.is_file():
+					raise BackupMetadataInvalid('Archive member {!r} must be a regular file'.format(member.path))
+				meta_obj = member
+			else:
+				members.append(member)
 
 		if self.meta_override is not None:
 			try:
@@ -215,7 +224,7 @@ class ImportBackupAction(Action[BackupInfo]):
 			except Exception as e:
 				self.logger.error('Read backup meta from meta_override {!r} failed: {}'.format(self.meta_override, e))
 				raise BackupMetadataInvalid(e)
-		elif (meta_obj := file_holder.get_member(BACKUP_META_FILE_NAME)) is not None:
+		elif meta_obj is not None:
 			with meta_obj.open() as meta_reader:
 				try:
 					meta_dict = json.load(meta_reader)
@@ -230,10 +239,6 @@ class ImportBackupAction(Action[BackupInfo]):
 			if self.ensure_meta:
 				raise BackupMetadataNotFound('{} does not exist'.format(BACKUP_META_FILE_NAME))
 
-		members: List[PackedBackupFileMember] = list(filter(
-			lambda m: m.path != BACKUP_META_FILE_NAME,
-			file_holder.list_member(),
-		))
 		targets = self.__extract_targets(members)
 
 		if meta is None:

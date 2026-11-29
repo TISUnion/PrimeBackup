@@ -21,6 +21,7 @@ class DbOverviewResult:
 	blob_chunk_group_binding_count: int
 
 	file_object_count: int  # number of unique file objects (rows in the File table)
+	file_object_count_with_blob: int
 	file_total_count: int   # total file references across all backups, shared files won't be deduplicated
 	fileset_count: int
 	backup_count: int
@@ -68,6 +69,7 @@ class GetDbOverviewAction(Action[DbOverviewResult]):
 				blob_chunk_group_binding_count=session.get_blob_chunk_group_binding_count(),
 
 				file_object_count=session.get_file_object_count(),
+				file_object_count_with_blob=session.get_file_object_count_with_blob(),
 				file_total_count=session.get_file_total_count(),
 				fileset_count=session.get_fileset_count(),
 				backup_count=session.get_backup_count(),

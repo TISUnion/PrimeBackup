@@ -70,7 +70,7 @@ class ShowDbOverviewTask(LightTask[None]):
 			make_compression_ratio(result.chunked_blob_stored_size_sum, result.chunked_blob_raw_size_sum),
 		)
 		self.reply_tr('blob_raw_size', make_size(result.blob_raw_size_sum), make_size(result.direct_blob_raw_size_sum), make_size(result.chunked_blob_raw_size_sum))
-		reply_tr_dedup_stats('blob_dedup_stats', result.blob_count, result.file_object_count, result.blob_raw_size_sum, result.file_raw_size_sum)
+		reply_tr_dedup_stats('blob_dedup_stats', result.blob_count, result.file_object_count_with_blob, result.blob_raw_size_sum, result.file_raw_size_sum)
 
 		self.reply(make_section('section_chunk'))
 		self.reply_tr('chunk_count', TextComponents.number(result.chunk_count))

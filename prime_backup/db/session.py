@@ -1346,6 +1346,9 @@ class DbSession:
 	def get_file_object_count(self) -> int:
 		return _int_or_0(self.session.execute(select(func.count()).select_from(schema.File)).scalar_one())
 
+	def get_file_object_count_with_blob(self) -> int:
+		return _int_or_0(self.session.execute(select(func.count(schema.File.blob_id))).scalar_one())
+
 	def get_file_total_count(self) -> int:
 		total_count = 0
 		for col in [schema.Backup.fileset_id_base, schema.Backup.fileset_id_delta]:

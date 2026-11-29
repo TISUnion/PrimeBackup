@@ -82,7 +82,7 @@ class DbOverviewCommandHandler(CliCommandHandlerBase):
 			self.__ratio_str(result.chunked_blob_stored_size_sum, result.chunked_blob_raw_size_sum),
 		)
 		self.logger.info('Blob raw size sum: %s (direct: %s, chunked: %s)', self.__size_str(result.blob_raw_size_sum), self.__size_str(result.direct_blob_raw_size_sum), self.__size_str(result.chunked_blob_raw_size_sum))
-		blob_count_str, blob_size_str = self.__dedup_stat_str(result.blob_count, result.file_object_count, result.blob_raw_size_sum, result.file_raw_size_sum)
+		blob_count_str, blob_size_str = self.__dedup_stat_str(result.blob_count, result.file_object_count_with_blob, result.blob_raw_size_sum, result.file_raw_size_sum)
 		self.logger.info('Blob dedup stats: count %s, size %s', blob_count_str, blob_size_str)
 
 		self.logger.info('[Chunk]')

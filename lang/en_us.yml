@@ -82,6 +82,7 @@ prime_backup:
       backup_metadata_not_found.suggestion:
         Please ensure that the importing backup is a backup exported by {name}. You can also use the optional argument §7--auto-meta§r to generate a new metadata automatically
       backup_metadata_invalid: 'Backup import failed, invalid backup metadata in file {}: {}'
+      invalid_path: 'Backup import failed, invalid archive path in file {}: {}'
       backup_metadata_invalid.suggestion:
         Fix the backup metadata or use §7--meta-override§r to supply valid metadata
       done: 'Backup imported from {}, ID {}'

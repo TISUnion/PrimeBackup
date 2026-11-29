@@ -6,7 +6,7 @@ from typing import Optional
 
 from typing_extensions import override
 
-from prime_backup.action.import_backup_action import BackupMetadataNotFound, ImportBackupAction, BackupMetadataInvalid
+from prime_backup.action.import_backup_action import BackupMetadataNotFound, ImportBackupAction, BackupMetadataInvalid, InvalidImportPath
 from prime_backup.cli import cli_utils
 from prime_backup.cli.cmd import CliCommandHandlerBase, CommonCommandArgs, CliCommandAdapterBase
 from prime_backup.cli.return_codes import ErrorReturnCodes
@@ -56,6 +56,9 @@ class ImportCommandHandler(CliCommandHandlerBase):
 		except BackupMetadataInvalid as e:
 			self.logger.error('Import failed due to invalid backup metadata: {}'.format(e))
 			self.logger.error('Please ensure that the backup contains a valid metadata, or use --meta-override to supply valid metadata')
+			ErrorReturnCodes.action_failed.sys_exit()
+		except InvalidImportPath as e:
+			self.logger.error('Import failed: {}'.format(e))
 			ErrorReturnCodes.action_failed.sys_exit()
 
 

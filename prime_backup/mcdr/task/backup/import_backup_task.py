@@ -4,7 +4,7 @@ from typing import Optional
 from mcdreforged.api.all import CommandSource, RText, RColor
 from typing_extensions import override
 
-from prime_backup.action.import_backup_action import ImportBackupAction, BackupMetadataNotFound, BackupMetadataInvalid
+from prime_backup.action.import_backup_action import ImportBackupAction, BackupMetadataNotFound, BackupMetadataInvalid, InvalidImportPath
 from prime_backup.mcdr import mcdr_globals
 from prime_backup.mcdr.task.basic_task import HeavyTask
 from prime_backup.mcdr.text_components import TextComponents, TextColors
@@ -53,5 +53,7 @@ class ImportBackupTask(HeavyTask[None]):
 		except BackupMetadataInvalid as e:
 			self.reply(self.tr('backup_metadata_invalid', t_fp, str(e)).set_color(RColor.red))
 			self.reply_tr('backup_metadata_invalid.suggestion', name=mcdr_globals.metadata.name)
+		except InvalidImportPath as e:
+			self.reply(self.tr('invalid_path', t_fp, str(e)).set_color(RColor.red))
 		else:
 			self.reply_tr('done', t_fp, TextComponents.backup_id(backup))

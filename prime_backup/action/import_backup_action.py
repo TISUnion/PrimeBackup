@@ -42,6 +42,10 @@ class BackupMetadataInvalid(PrimeBackupError):
 	pass
 
 
+class InvalidImportPath(PrimeBackupError):
+	pass
+
+
 class ImportBackupAction(Action[BackupInfo]):
 	def __init__(
 			self, file_path: Path, backup_format: Optional[StandaloneBackupFormat] = None, *,
@@ -159,21 +163,20 @@ class ImportBackupAction(Action[BackupInfo]):
 		return blob
 
 	@classmethod
-	def __format_path(cls, path: str) -> str:
-		return Path(path).as_posix()
-
-	@classmethod
-	def __extract_targets(cls, members: List[PackedBackupFileMember]) -> List[str]:
-		targets: List[str] = []
-		for member in members:
-			path = Path(member.path)
-			if path.parts and not path.anchor and path.parts[0] != '..':
-				targets.append(path.parts[0])
-		return collection_utils.deduplicated_list(targets)
+	def __normalize_path(cls, raw_path: str, *, allow_root: bool = False) -> str:
+		path = Path(raw_path)
+		if not raw_path or '\x00' in raw_path or (not path.parts and not allow_root):
+			raise InvalidImportPath('Invalid relative backup path {!r}'.format(raw_path))
+		if '..' in path.parts:
+			raise InvalidImportPath('Path {!r} contains a parent directory component'.format(raw_path))
+		# The first normalized component can be a drive even with an initial "./".
+		if path.parts and Path(path.parts[0]).anchor:
+			raise InvalidImportPath('Path {!r} must be relative to the backup root'.format(raw_path))
+		return path.as_posix()
 
 	def __import_member(
 			self, session: DbSession,
-			member: PackedBackupFileMember,
+			path: str, member: PackedBackupFileMember,
 			pre_cal_result: Optional[BlobPrecalculateResult],
 	) -> schema.File:
 		blob: Optional[schema.Blob] = None
@@ -184,7 +187,7 @@ class ImportBackupAction(Action[BackupInfo]):
 			assert pre_cal_result is not None  # make mypy happy
 			if (blob := self.__blob_cache.get(pre_cal_result.hash)) is None:
 				with member.open() as f:
-					blob = self.__create_blob(session, member.path, f, pre_cal_result)
+					blob = self.__create_blob(session, path, f, pre_cal_result)
 		elif member.is_dir():
 			pass
 		elif member.is_link():
@@ -193,7 +196,7 @@ class ImportBackupAction(Action[BackupInfo]):
 			raise NotImplementedError('member path={!r} mode={} is not supported yet'.format(member.path, member.mode))
 
 		return session.create_file(
-			path=self.__format_path(member.path),
+			path=path,
 			content=content,
 			role=FileRole.unknown.value,
 
@@ -208,15 +211,24 @@ class ImportBackupAction(Action[BackupInfo]):
 
 	def __import_packed_backup_file(self, session: DbSession, file_holder: PackedBackupFileHolder) -> schema.Backup:
 		meta: Optional[BackupMeta] = None
-		meta_obj: Optional[PackedBackupFileMember] = None
-		members: List[PackedBackupFileMember] = []
+		members: Dict[str, PackedBackupFileMember] = {}
 		for member in file_holder.list_member():
-			if self.__format_path(member.path) == BACKUP_META_FILE_NAME and not member.is_dir():
-				if self.meta_override is None and not member.is_file():
-					raise BackupMetadataInvalid('Archive member {!r} must be a regular file'.format(member.path))
-				meta_obj = member
-			else:
-				members.append(member)
+			path = self.__normalize_path(member.path, allow_root=member.is_dir())
+			if path == '.':  # The archive root directory itself
+				continue
+			if path in members:
+				raise InvalidImportPath('Duplicate archive members {!r} and {!r} at {!r}'.format(
+					members[path].path, member.path, path,
+				))
+			members[path] = member
+
+		meta_obj = members.get(BACKUP_META_FILE_NAME)
+		if meta_obj is not None and not meta_obj.is_dir():
+			del members[BACKUP_META_FILE_NAME]
+			if self.meta_override is None and not meta_obj.is_file():
+				raise BackupMetadataInvalid('Archive member {!r} must be a regular file'.format(meta_obj.path))
+		else:
+			meta_obj = None
 
 		if self.meta_override is not None:
 			try:
@@ -239,7 +251,7 @@ class ImportBackupAction(Action[BackupInfo]):
 			if self.ensure_meta:
 				raise BackupMetadataNotFound('{} does not exist'.format(BACKUP_META_FILE_NAME))
 
-		targets = self.__extract_targets(members)
+		targets = collection_utils.deduplicated_list(path.partition('/')[0] for path in members)
 
 		if meta is None:
 			meta = BackupMeta(
@@ -247,6 +259,10 @@ class ImportBackupAction(Action[BackupInfo]):
 			)
 			self.logger.info('No valid backup meta, generating a default one, target: {}'.format(meta.targets))
 		else:
+			try:
+				meta.targets = collection_utils.deduplicated_list(self.__normalize_path(t) for t in meta.targets)
+			except InvalidImportPath as e:
+				raise BackupMetadataInvalid('Invalid metadata target: {}'.format(e)) from e
 			extra_files = list(sorted(set(targets).difference(set(meta.targets))))
 			if len(extra_files) > 0:
 				self.logger.warning('Found extra files inside {!r}: {}. They are not included in the targets {}'.format(
@@ -259,11 +275,11 @@ class ImportBackupAction(Action[BackupInfo]):
 
 		self.logger.info('Importing backup {} from {!r}'.format(backup, self.file_path.name))
 
-		pre_cal_dict: Dict[int, BlobPrecalculateResult] = {}
-		for i, member in enumerate(members):
+		pre_cal_dict: Dict[str, BlobPrecalculateResult] = {}
+		for path, member in members.items():
 			if member.is_file():
 				with member.open() as f:
-					pre_cal_dict[i] = BlobPrecalculateResult.from_stream(f, Path(member.path), member.size, calc_chunk_policy=CalcChunkPolicy.TRUE)
+					pre_cal_dict[path] = BlobPrecalculateResult.from_stream(f, Path(path), member.size, calc_chunk_policy=CalcChunkPolicy.TRUE)
 
 		for h, blob in session.get_blobs_by_hashes_opt([res.hash for res in pre_cal_dict.values()]).items():
 			if blob is not None:
@@ -282,9 +298,9 @@ class ImportBackupAction(Action[BackupInfo]):
 		files: List[schema.File] = []
 		blob_utils.prepare_blob_directories()
 		pack_utils.prepare_pack_directories()
-		for i, member in enumerate(members):
+		for path, member in members.items():
 			try:
-				file = self.__import_member(session, member, pre_cal_dict.get(i))
+				file = self.__import_member(session, path, member, pre_cal_dict.get(path))
 			except Exception as e:
 				self.logger.error('Import member {!r} (mode {}) failed: {}'.format(member.path, member.mode, e))
 				raise

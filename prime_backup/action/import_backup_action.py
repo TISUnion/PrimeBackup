@@ -162,6 +162,15 @@ class ImportBackupAction(Action[BackupInfo]):
 	def __format_path(cls, path: str) -> str:
 		return Path(path).as_posix()
 
+	@classmethod
+	def __extract_targets(cls, members: List[PackedBackupFileMember]) -> List[str]:
+		targets: List[str] = []
+		for member in members:
+			path = Path(member.path)
+			if path.parts and not path.anchor and path.parts[0] != '..':
+				targets.append(path.parts[0])
+		return collection_utils.deduplicated_list(targets)
+
 	def __import_member(
 			self, session: DbSession,
 			member: PackedBackupFileMember,
@@ -225,19 +234,15 @@ class ImportBackupAction(Action[BackupInfo]):
 			lambda m: m.path != BACKUP_META_FILE_NAME,
 			file_holder.list_member(),
 		))
-		root_files = []
-		for member in members:
-			item = member.path
-			if item not in ('', '.', '..') and (item.count('/') == 0 or (item.count('/') == 1 and item.endswith('/'))):
-				root_files.append(item.rstrip('/'))
+		targets = self.__extract_targets(members)
 
 		if meta is None:
 			meta = BackupMeta(
-				targets=root_files,
+				targets=targets,
 			)
 			self.logger.info('No valid backup meta, generating a default one, target: {}'.format(meta.targets))
 		else:
-			extra_files = list(sorted(set(root_files).difference(set(meta.targets))))
+			extra_files = list(sorted(set(targets).difference(set(meta.targets))))
 			if len(extra_files) > 0:
 				self.logger.warning('Found extra files inside {!r}: {}. They are not included in the targets {}'.format(
 					self.file_path.name, extra_files, meta.targets,

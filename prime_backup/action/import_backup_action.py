@@ -188,7 +188,7 @@ class ImportBackupAction(Action[BackupInfo]):
 		elif member.is_dir():
 			pass
 		elif member.is_link():
-			content = self.__format_path(member.read_link()).encode('utf8')
+			content = member.read_link().encode('utf8')
 		else:
 			raise NotImplementedError('member path={!r} mode={} is not supported yet'.format(member.path, member.mode))
 

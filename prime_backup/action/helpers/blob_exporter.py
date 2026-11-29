@@ -80,6 +80,35 @@ class _PeekReader:
 				return data
 
 
+class _FailSoftArchiveReader:
+	def __init__(self, source: SupportsReadBytes, size: int):
+		self.source = source
+		self.size = size
+		self.remaining = size
+		self.error: Optional[Exception] = None
+
+	def read(self, length: int = -1) -> bytes:
+		length = self.remaining if length < 0 else min(length, self.remaining)
+		parts: List[bytes] = []
+		needed = length
+		while needed and self.error is None:
+			try:
+				data = self.source.read(needed)
+			except Exception as e:
+				self.error = e
+				break
+			if not data:
+				self.error = EOFError(f'blob ended {self.remaining} bytes short of its declared size {self.size}')
+				break
+			parts.append(data)
+			self.remaining -= len(data)
+			needed -= len(data)
+		if needed:
+			parts.append(bytes(needed))
+			self.remaining -= needed
+		return b''.join(parts)
+
+
 @dataclasses.dataclass(frozen=True)
 class _OpenedChunk:
 	offset_chunk: OffsetChunkInfo
@@ -203,11 +232,22 @@ class BlobExporter:
 				if self.verify_blob and bypass_reader is not None:
 					self.__verify_exported_chunk(oc.chunk, bypass_reader.get_read_len(), bypass_reader.get_hash())
 
-	def export_as_reader(self, reader_csm: Callable[[SupportsReadBytes], Any]):
+	def export_as_reader(self, reader_csm: Callable[[SupportsReadBytes], Any], *, fail_soft: bool = False):
+		def consume(reader: SupportsReadBytes):
+			if fail_soft:
+				archive_reader = _FailSoftArchiveReader(reader, self.blob.raw_size)
+				reader_csm(archive_reader)
+				if archive_reader.error is not None:
+					raise archive_reader.error
+				if reader.read(1):
+					raise VerificationError(f'blob exceeds its declared size of {self.blob.raw_size} bytes')
+			else:
+				reader_csm(reader)
+
 		if self.blob.storage_method == BlobStorageMethod.direct:
-			self.__export_as_reader_direct(reader_csm)
+			self.__export_as_reader_direct(consume)
 		elif self.blob.storage_method == BlobStorageMethod.chunked:
-			self.__export_as_reader_chunked(reader_csm)
+			self.__export_as_reader_chunked(consume)
 		else:
 			raise ValueError('unsupported blob storage method {}'.format(self.blob.storage_method))
 

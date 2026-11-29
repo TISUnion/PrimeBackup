@@ -1,4 +1,6 @@
 import dataclasses
+import tarfile
+import zipfile
 from pathlib import Path
 from typing import Dict, Generator, List
 
@@ -21,6 +23,7 @@ from prime_backup.types.hash_method import HashMethod
 from prime_backup.types.operator import Operator
 from prime_backup.types.standalone_backup_format import StandaloneBackupFormat
 from prime_backup.types.tar_format import TarFormat
+from prime_backup.utils import blob_utils, hash_utils
 
 
 @dataclasses.dataclass(frozen=True)
@@ -230,6 +233,39 @@ def __export_backup(backup_id: int, export_path: Path, export_format: Standalone
 		ExportBackupToTarAction(backup_id, export_path, export_format.value, create_meta=True).run()
 	else:
 		ExportBackupToZipAction(backup_id, export_path, create_meta=True).run()
+
+
+@pytest.mark.parametrize('export_format', [StandaloneBackupFormat.tar, StandaloneBackupFormat.zip])
+def test_fail_soft_export_member_sizes(tmp_path: Path, export_format: StandaloneBackupFormat) -> None:
+	server = tmp_path / 'server'
+	set_config_instance(__make_config(tmp_path / 'storage', server, HashMethod.sha256, CompressMethod.plain, ChunkMethod.fixed_4k, 1))
+	DbAccess.init_memory_db()
+	original = {
+		'long.txt': b'original',
+		'short.txt': b's' * 70001,
+		'z-after.txt': b'healthy',
+	}
+	__write_world_files(server / 'world', original)
+	backup = CreateBackupAction(Operator.literal('test'), '').run()
+	for name, damaged in [('long.txt', b'original plus extra'), ('short.txt', b's' * 10)]:
+		blob_utils.get_blob_path(hash_utils.calc_bytes_hash(original[name])).write_bytes(damaged)
+
+	archive = tmp_path / ('export' + __get_export_extension(export_format))
+	if export_format == StandaloneBackupFormat.tar:
+		failures = ExportBackupToTarAction(backup.id, archive, TarFormat.plain, fail_soft=True).run()
+		with tarfile.open(archive) as tar:
+			files = {item.name: tar.extractfile(item).read() for item in tar if item.isfile()}
+	else:
+		failures = ExportBackupToZipAction(backup.id, archive, fail_soft=True).run()
+		with zipfile.ZipFile(archive) as zipf:
+			files = {name: zipf.read(name) for name in zipf.namelist()}
+
+	assert {f.file.path for f in failures} == {'world/long.txt', 'world/short.txt'}
+	assert files['world/z-after.txt'] == original['z-after.txt']
+	for name in ('long.txt', 'short.txt'):
+		# A failure detected before the archive member is opened can omit it entirely.
+		if 'world/' + name in files:
+			assert len(files['world/' + name]) == len(original[name])
 
 
 def __assert_chunked_blob_exists() -> None:

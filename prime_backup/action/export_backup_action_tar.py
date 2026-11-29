@@ -69,7 +69,7 @@ class ExportBackupToTarAction(_ExportBackupActionBase):
 			def reader_csm(reader: SupportsReadBytes):
 				tar.addfile(tarinfo=info, fileobj=reader)
 
-			self._create_blob_exporter(blob_chunks_getter, file).export_as_reader(reader_csm)
+			self._create_blob_exporter(blob_chunks_getter, file).export_as_reader(reader_csm, fail_soft=self.fail_soft)
 		elif stat.S_ISDIR(file.mode):
 			if self.LOG_FILE_CREATION:
 				self.logger.debug('add dir {} to tarfile'.format(file.path))

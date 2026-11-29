@@ -59,7 +59,7 @@ class ExportBackupToZipAction(_ExportBackupActionBase):
 				with zipf.open(info, 'w') as zip_item_:
 					file_utils.copy_file_obj_fast(reader, zip_item_, estimate_read_size=file.blob_raw_size or 0)
 
-			self._create_blob_exporter(blob_chunks_getter, file).export_as_reader(reader_csm)
+			self._create_blob_exporter(blob_chunks_getter, file).export_as_reader(reader_csm, fail_soft=self.fail_soft)
 		elif stat.S_ISDIR(file.mode):
 			if self.LOG_FILE_CREATION:
 				self.logger.debug('add dir {} to zipfile'.format(file.path))

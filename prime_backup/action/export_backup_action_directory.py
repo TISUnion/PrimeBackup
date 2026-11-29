@@ -388,11 +388,11 @@ class ExportBackupToDirectoryAction(_ExportBackupActionBase):
 		reuse_unchanged_files = self.restore_mode and self.config.restore.reuse_unchanged_files
 		export_temp_dir = _ExportTempDirectory(self.output_path, self.retain_patterns)
 		export_temp_dir.prepare()
-		if export_temp_dir.retainer is not None:
-			export_temp_dir.retainer.move_away()
 		reuser: Optional[RestoreFileReuser] = None
 		rolled_back = False
 		try:
+			if export_temp_dir.retainer is not None:
+				export_temp_dir.retainer.move_away()
 			if self.restore_mode:
 				# in restore mode, recover what it was like
 				# if the backup does not have the target, don't keep the target

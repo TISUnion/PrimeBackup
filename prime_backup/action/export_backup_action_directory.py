@@ -189,10 +189,12 @@ class _ExportTempDirectory:
 		if self.__retainer is not None:
 			self.__retain_dir_path.mkdir(parents=True, exist_ok=True)
 
-	def erase(self, *, make_writable: bool = False):
-		if make_writable:
+	def erase(self):
+		try:
+			shutil.rmtree(self.__temp_dir_path)
+		except PermissionError:
 			self.__make_directories_writable(self.__temp_dir_path)
-		shutil.rmtree(self.__temp_dir_path)
+			shutil.rmtree(self.__temp_dir_path)
 
 	@classmethod
 	def __make_directories_writable(cls, path: Path):
@@ -450,6 +452,6 @@ class ExportBackupToDirectoryAction(_ExportBackupActionBase):
 				export_temp_dir.retainer.move_back()
 				if rolled_back:
 					export_temp_dir.retainer.restore_original_parent_attrs()
-			export_temp_dir.erase(make_writable=reuse_unchanged_files)
+			export_temp_dir.erase()
 
 		return failures

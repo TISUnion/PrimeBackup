@@ -82,27 +82,32 @@ class _FileRetainer:
 		self.__moved_back_mappings: Dict[Path, Path] = {}
 		self.__original_parent_attrs: Dict[Path, _RetainedDirectoryAttrs] = {}
 
+	def __collect_retained_paths(self) -> List[Path]:
+		matched_paths: List[Path] = []
+		base_dir = Path(os.path.abspath(self.base_dir))
+		temp_dir = Path(os.path.abspath(self.retain_dir.parent))
+
+		def on_error(e: OSError):
+			# pathspec stats symlink targets even with follow_links=False.
+			if not isinstance(e, FileNotFoundError) or e.filename is None:
+				raise e
+			path = Path(e.filename)
+			if not stat.S_ISLNK(path.lstat().st_mode):
+				raise e
+			rel_path = path.relative_to(base_dir)
+			if self.patterns.match_file(rel_path):
+				matched_paths.append(rel_path)
+
+		for entry in self.patterns.match_tree_entries(base_dir, on_error=on_error, follow_links=False):
+			matched_paths.append(Path(entry.path))
+		return [path for path in matched_paths if not path_utils.is_relative_to(base_dir / path, temp_dir)]
+
 	def move_away(self):
 		if self.__has_moved_away:
 			raise RuntimeError('use twice')
 		self.__has_moved_away = True
 
-		def on_error(e: Exception):
-			raise e
-
-		matched_paths: List[Tuple[str, Path]] = []
-		excluded_temp_path: Optional[Path]
-		try:
-			excluded_temp_path = self.retain_dir.parent.relative_to(self.base_dir)
-		except ValueError:
-			excluded_temp_path = None
-		for ent in self.patterns.match_tree_entries(self.base_dir, on_error=on_error, follow_links=False):
-			ent_path = Path(ent.path)
-			if excluded_temp_path is not None and path_utils.is_relative_to(ent_path, excluded_temp_path):
-				continue
-			matched_paths.append((ent_path.as_posix(), ent_path))
-
-		for _, rel_path in sorted(matched_paths):  # parent first
+		for rel_path in sorted(self.__collect_retained_paths()):  # parent first
 			src_path = Path(self.base_dir) / rel_path
 			dst_path = self.retain_dir / rel_path
 			if os.path.lexists(src_path):  # check to see if the parent has already been moved

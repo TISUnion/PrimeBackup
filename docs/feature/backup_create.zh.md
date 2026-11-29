@@ -93,7 +93,7 @@ python3 PrimeBackup.pyz -d pb_files -c config/prime_backup/config.json make -s .
 
     建议在创建首个备份前就确定好 `hash_method` 和 `compress_method`。若已有备份，修改这两项时请注意：
 
-    - `hash_method` 不可直接在配置文件中修改，否则会导致 Prime Backup 加载失败，必须通过 `!!pb database migrate_hash_method <算法>` 命令迁移
+    - 直接修改 `hash_method` 不会生效，Prime Backup 会输出警告并沿用原有算法；如需更换，请执行 `!!pb database migrate_hash_method <算法>` 命令迁移
     - `compress_method` 可直接修改，但仅对新增数据生效；如需转换存量数据的压缩方法，请执行 `!!pb database migrate_compress_method <压缩方法>`
 
 

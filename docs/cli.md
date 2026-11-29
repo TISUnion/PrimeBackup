@@ -58,20 +58,21 @@ usage: PrimeBackup.pyz export [-h] [-f FORMAT] [--fail-soft] [--no-verify]
 Export the given backup to a single file
 
 positional arguments:
-  backup_id             The ID of the backup to export. Besides an integer     
-                        ID, it can also be "latest" and "latest_non_temp"      
-  output                The output file name of the exported backup. Example:  
+  backup_id             The ID of the backup to export. Besides an integer ID,
+                        it can also be "latest" or latest-offsets like "~",
+                        "~3"
+  output                The output file name of the exported backup. Example:
                         my_backup.tar
 
 options:
   -h, --help            show this help message and exit
   -f FORMAT, --format FORMAT
-                        The format of the output file. If not given, attempt   
-                        to infer from the output file name. Options: tar,      
+                        The format of the output file. If not given, attempt
+                        to infer from the output file name. Options: tar,
                         tar_gz, tar_bz2, tar_xz, tar_zst, zip
-  --fail-soft           Skip files with export failure in the backup, so a     
-                        single failure will not abort the export. Notes: a     
-                        corrupted file might damaged the tar-based file        
+  --fail-soft           Continue exporting when a file fails, so a single
+                        failure will not abort the export. Notes: the exported
+                        archive may still contain corrupted files
   --no-verify           Do not verify the exported file contents
   --no-meta             Do not add the backup metadata file
                         '.prime_backup.meta.json' in the exported file

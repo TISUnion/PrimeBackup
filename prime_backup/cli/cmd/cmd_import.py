@@ -55,7 +55,7 @@ class ImportCommandHandler(CliCommandHandlerBase):
 			ErrorReturnCodes.action_failed.sys_exit()
 		except BackupMetadataInvalid as e:
 			self.logger.error('Import failed due to invalid backup metadata: {}'.format(e))
-			self.logger.error('Please ensure that the backup contains a valid metadata. You can also use the optional argument --auto-meta to generate a new metadata automatically')
+			self.logger.error('Please ensure that the backup contains a valid metadata, or use --meta-override to supply valid metadata')
 			ErrorReturnCodes.action_failed.sys_exit()
 
 

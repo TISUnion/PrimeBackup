@@ -80,7 +80,7 @@ class ExportCommandAdapter(CliCommandAdapterBase):
 		self._add_pos_argument_backup_id(parser)
 		parser.add_argument('output', help='The output file name of the exported backup. Example: my_backup.tar')
 		parser.add_argument('-f', '--format', help='The format of the output file. If not given, attempt to infer from the output file name. Options: {}'.format(cli_utils.enum_options(StandaloneBackupFormat)))
-		parser.add_argument('--fail-soft', action='store_true', help='Skip files with export failure in the backup, so a single failure will not abort the export. Notes: a corrupted file might damaged the tar-based file ')
+		parser.add_argument('--fail-soft', action='store_true', help='Continue exporting when a file fails, so a single failure will not abort the export. Notes: the exported archive may still contain corrupted files')
 		parser.add_argument('--no-verify', action='store_true', help='Do not verify the exported file contents')
 		parser.add_argument('--no-meta', action='store_true', help='Do not add the backup metadata file {!r} in the exported file'.format(constants.BACKUP_META_FILE_NAME))
 

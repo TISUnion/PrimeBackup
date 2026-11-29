@@ -63,7 +63,7 @@ class ExtractCommandAdapter(CliCommandAdapterBase):
 	@override
 	def build_parser(self, parser: argparse.ArgumentParser):
 		self._add_pos_argument_backup_id(parser)
-		parser.add_argument('file', help='The related path of the to-be-extracted file inside the backup. Use "." to extract everything in the backup')
+		parser.add_argument('file', help='The relative path of the to-be-extracted file inside the backup. Use "." with -r to extract everything in the backup')
 		parser.add_argument('-o', '--output', default='.', help='The output directory to place the extracted file / directory')
 		parser.add_argument('-r', '--recursively', action='store_true', help='If the file to extract is a directory, recursively extract all of its containing files')
 

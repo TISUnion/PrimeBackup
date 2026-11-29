@@ -91,7 +91,7 @@ Commonly used options:
 
     It is best to configure `hash_method` and `compress_method` before creating your first backup. If backups already exist:
 
-    - `hash_method` cannot be changed directly in the config file, or Prime Backup will fail to load. Use `!!pb database migrate_hash_method <algorithm>` to migrate
+    - Changing `hash_method` directly in the config file does not take effect; Prime Backup will log a warning and keep using the existing algorithm. To migrate, run `!!pb database migrate_hash_method <algorithm>`
     - `compress_method` can be changed directly, but it only applies to newly stored data. To recompress existing data, run `!!pb database migrate_compress_method <method>`
 
 

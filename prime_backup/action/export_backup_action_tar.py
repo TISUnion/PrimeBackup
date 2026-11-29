@@ -92,9 +92,9 @@ class ExportBackupToTarAction(_ExportBackupActionBase):
 		failures = ExportFailures(self.fail_soft)
 
 		if isinstance(self.output_dest, Path):
-			if not self.output_dest.name.endswith(self.tar_format.value.extension):
-				raise ValueError('bad output file extension for file name {!r}, should be {!r} for tar format {}'.format(
-					self.output_dest.name, self.tar_format.value.extension, self.tar_format.name,
+			if not self.tar_format.matches_file_name(self.output_dest.name):
+				raise ValueError('bad output file extension for file name {!r}, expected one of {} for tar format {}'.format(
+					self.output_dest.name, ', '.join(self.tar_format.value.all_extensions), self.tar_format.name,
 				))
 
 			self.logger.info('Exporting backup {} to tarfile {}'.format(backup, self.output_dest))

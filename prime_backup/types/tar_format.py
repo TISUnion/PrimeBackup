@@ -38,6 +38,9 @@ class TarFormat(enum.Enum):
 	if TYPE_CHECKING:
 		value: _TarFormatItem
 
+	def matches_file_name(self, name: str) -> bool:
+		return name.lower().endswith(tuple(self.value.all_extensions))
+
 
 def __validate_tar_formats():
 	for tf in TarFormat:

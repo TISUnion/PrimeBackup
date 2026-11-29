@@ -320,7 +320,7 @@ prime_backup:
       warning: 'WARNING: This operation is irreversible and will rewrite all backup IDs'
       confirm_target: reassign IDs
       start: Reassigning backup IDs, please wait...
-      done: 'Backup ID reassignment complete. Rewrote {} backup IDs to {}~{}'
+      done: 'Backup ID reassignment complete. Rewrote {1} backup IDs to {0}~{1}'
     db_overview:
       name: overview database
       title: Database overview

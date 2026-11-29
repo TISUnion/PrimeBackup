@@ -129,10 +129,10 @@ Restoration options are mainly located in the following three sections:
    2. The comment is `"Automatic backup before restoring to #X"`
    3. This backup is tagged as temporary and handled separately during backup pruning
 4. File restoration
-   1. Recycle bin: move existing files in the target directory to a temporary recycle bin so everything can be rolled back if restoration fails
-   2. Retained files: if `retain_patterns` is configured, match and set aside files that should remain untouched
+   1. Retained files: if `retain_patterns` is configured, match and set aside files that should remain untouched
+   2. Recycle bin: move existing files in the target directory to a temporary recycle bin so everything can be rolled back if restoration fails
    3. File export: export backup files to the target directory in parallel; if `restore.reuse_unchanged_files` is enabled, unchanged files are moved back from the recycle bin instead
-   4. Metadata restoration: restore permissions, timestamps, ownership, and symbolic link targets
-   5. Retained file restoration: move retained files back to their original paths
+   4. Retained file restoration: move retained files back to their original paths
+   5. Metadata restoration: restore permissions, timestamps, ownership, and symbolic link targets
 5. Server restart
    1. Restart the server if it was running before the restore

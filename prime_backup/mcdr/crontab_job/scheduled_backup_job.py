@@ -105,7 +105,7 @@ class ScheduledBackupJob(BasicCrontabJob):
 
 		if event == CrontabJobEvent.manual_backup_created:
 			self.found_created_backup.set()
-			if not self.is_executing.is_set() and self.config.reset_timer_on_backup:
+			if not self.is_executing.is_set() and self.config.reset_timer_on_backup and self.is_running():
 				if self.interval is not None:  # reset for interval mode only
 					ok = self.reschedule()
 					if ok:

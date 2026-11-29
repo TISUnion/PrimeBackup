@@ -116,6 +116,7 @@ class _FileRetainer:
 
 	def move_back(self):
 		for tmp_path, origin_path in list(self.__file_mappings.items()):
+			origin_path.parent.mkdir(parents=True, exist_ok=True)
 			shutil.move(tmp_path, origin_path)
 			self.__file_mappings.pop(tmp_path)
 			self.__moved_back_mappings[tmp_path] = origin_path

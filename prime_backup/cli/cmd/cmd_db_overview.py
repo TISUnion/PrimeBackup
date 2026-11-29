@@ -90,7 +90,7 @@ class DbOverviewCommandHandler(CliCommandHandlerBase):
 		if result.chunk_count > 0:
 			self.logger.info('Chunk stored size sum: %s (%s)', self.__size_str(result.chunk_stored_size_sum), self.__ratio_str(result.chunk_stored_size_sum, result.chunk_raw_size_sum))
 			self.logger.info('Chunk raw size sum: %s', self.__size_str(result.chunk_raw_size_sum))
-			chunk_count_str, chunk_size_str = self.__dedup_stat_str(result.chunk_count, result.chunk_group_chunk_binding_count, result.chunk_raw_size_sum, result.chunked_blob_raw_size_sum)
+			chunk_count_str, chunk_size_str = self.__dedup_stat_str(result.chunk_count, result.chunked_blob_chunk_count, result.chunk_raw_size_sum, result.chunked_blob_raw_size_sum)
 			self.logger.info('Chunk dedup stats: count %s, size %s', chunk_count_str, chunk_size_str)
 
 		self.logger.info('[Pack]')

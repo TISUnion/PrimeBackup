@@ -77,7 +77,7 @@ class ShowDbOverviewTask(LightTask[None]):
 		if result.chunk_count > 0:
 			self.reply_tr('chunk_stored_size', make_size(result.chunk_stored_size_sum), make_compression_ratio(result.chunk_stored_size_sum, result.chunk_raw_size_sum))
 			self.reply_tr('chunk_raw_size', make_size(result.chunk_raw_size_sum))
-			reply_tr_dedup_stats('chunk_dedup_stats', result.chunk_count, result.chunk_group_chunk_binding_count, result.chunk_raw_size_sum, result.chunked_blob_raw_size_sum)
+			reply_tr_dedup_stats('chunk_dedup_stats', result.chunk_count, result.chunked_blob_chunk_count, result.chunk_raw_size_sum, result.chunked_blob_raw_size_sum)
 
 		self.reply(make_section('section_pack'))
 		self.reply_tr('pack_count', TextComponents.number(result.pack_count))

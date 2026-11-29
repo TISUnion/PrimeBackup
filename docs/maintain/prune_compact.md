@@ -95,7 +95,7 @@ During compaction, pack files whose live ratio falls below the threshold have th
 | Trigger Scenario                      | Details                                                                                                          |
 |---------------------------------------|------------------------------------------------------------------------------------------------------------------|
 | After a chunk is deleted (immediate)  | If the affected pack file's live ratio falls below `pack_auto_compact_threshold`, compaction runs immediately    |
-| Scheduled job `compact_pack`          | Default crontab `0 5 * * 0` (every Sunday at 05:00), uses `pack_maintenance_compact_threshold`                   |
+| Scheduled job `compact_pack`          | Default crontab `0 5 * * 0` (every Monday at 05:00), uses `pack_maintenance_compact_threshold`                   |
 | `!!pb database prune` step 4          | Uses `pack_maintenance_compact_threshold`                                                                        |
 | `!!pb database compact_packs`         | Threshold fixed at `1.0`, only skips fully-live pack files (requires permission level 4)                         |
 
@@ -113,7 +113,7 @@ This operation does not modify any backup data or storage objects; it only affec
 
 ### How to Trigger
 
-- Automatic: scheduled job `vacuum_sqlite`, default crontab `0 7 * * 0` (every Sunday at 07:00)
+- Automatic: scheduled job `vacuum_sqlite`, default crontab `0 7 * * 0` (every Monday at 07:00)
 - Manual: `!!pb database vacuum` (requires permission level 4)
 
 ---

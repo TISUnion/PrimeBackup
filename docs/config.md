@@ -992,6 +992,13 @@ Used in crontab mode. The crontab string
 
 You can use [https://crontab.guru/](https://crontab.guru/) to create a crontab string
 
+!!! warning
+
+    Prime Backup uses [APScheduler 3.x](https://apscheduler.readthedocs.io/en/3.x/modules/triggers/cron.html#apscheduler.triggers.cron.CronTrigger.from_crontab) to parse crontab strings, which numbers the day-of-week field differently from [standard crontab](https://crontab.guru/crontab.5.html) / [crontab.guru](https://crontab.guru/):
+    in APScheduler 3.x, `0` is Monday and `6` is Sunday (`0-6` maps to `mon-sun`), whereas standard crontab uses `0` (and `7`) for Sunday.
+
+    To avoid confusion when copying expressions from crontab.guru, it is recommended to use weekday names such as `mon`, `sun`, or `mon-fri` instead of numbers.
+
 It should be `null` if the job is not in crontab mode
 
 - Type: `Optional[str]`

@@ -95,7 +95,7 @@ Prime Backup 涉及多个具有“整理”性质的概念（prune / compact / v
 | 触发场景                          | 说明                                                                        |
 |-------------------------------|---------------------------------------------------------------------------|
 | 数据块被删除后（即时）                   | 若相关打包文件存活比例低于 `pack_auto_compact_threshold`，立即整理                          |
-| 定时作业 `compact_pack`           | 默认 crontab `0 5 * * 0`（每周日 05:00），使用 `pack_maintenance_compact_threshold` |
+| 定时作业 `compact_pack`           | 默认 crontab `0 5 * * 0`（每周一 05:00），使用 `pack_maintenance_compact_threshold` |
 | `!!pb database prune` 步骤 4    | 使用 `pack_maintenance_compact_threshold`                                   |
 | `!!pb database compact_packs` | 阈值固定为 `1.0`，仅跳过全部存活的打包文件（需要权限 4）                                          |
 
@@ -113,7 +113,7 @@ SQLite 在删除数据后不会立即缩减文件体积，而是在原位留下�
 
 ### 触发方式
 
-- 自动：定时作业 `vacuum_sqlite`，默认 crontab `0 7 * * 0`（每周日 07:00）
+- 自动：定时作业 `vacuum_sqlite`，默认 crontab `0 7 * * 0`（每周一 07:00）
 - 手动：`!!pb database vacuum`（需要权限 4）
 
 ---

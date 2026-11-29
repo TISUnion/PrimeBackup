@@ -993,6 +993,13 @@ SQLite 数据库整理作业
 
 你可以使用 [https://crontab.guru/](https://crontab.guru/) 来创建一个 crontab 字符串
 
+!!! warning
+
+    Prime Backup 使用 [APScheduler 3.x](https://apscheduler.readthedocs.io/en/3.x/modules/triggers/cron.html#apscheduler.triggers.cron.CronTrigger.from_crontab) 解析 crontab 字符串，其星期字段的数字编号与[标准 crontab](https://crontab.guru/crontab.5.html) / [crontab.guru](https://crontab.guru/) 不同：
+    在 APScheduler 3.x 中，`0` 表示周一、`6` 表示周日（`0-6` 对应 `mon-sun`），而标准 crontab 使用 `0`（及 `7`）表示周日。
+
+    从 crontab.guru 复制表达式时，建议优先使用 `mon`、`sun`、`mon-fri` 等英文缩写来指定星期，以避免歧义。
+
 若作业未使用定时模式，其值应为 `null`
 
 - 类型：`Optional[str]`

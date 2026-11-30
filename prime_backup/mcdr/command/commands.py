@@ -173,7 +173,8 @@ class CommandManager:
 			needs_confirm = context.get('confirm', 0) == 0
 			fail_soft = context.get('fail_soft', 0) > 0
 			verify_blob = context.get('no_verify', 0) == 0
-			self.task_manager.add_task(RestoreBackupTask(source, backup_id, needs_confirm=needs_confirm, fail_soft=fail_soft, verify_blob=verify_blob))
+			child_to_export = context.get('child_to_export')
+			self.task_manager.add_task(RestoreBackupTask(source, backup_id, needs_confirm=needs_confirm, fail_soft=fail_soft, verify_blob=verify_blob, child_to_export=Path(child_to_export)))
 		self.transform_backup_id_opt(source, context.get('backup_id'), backup_id_consumer)
 
 	def cmd_list(self, source: CommandSource, context: CommandContext):
@@ -499,6 +500,9 @@ class CommandManager:
 		def set_no_verify_able(node: AbstractNode):
 			node.then(CountingLiteral('--no-verify', 'no_verify').redirects(node))
 
+		def set_child_to_export_able(node: AbstractNode):
+			node.then(Literal('--child-to-export').then(QuotableText('child_to_export').redirects(node)))
+
 		def make_back_cmd() -> Literal:
 			node_sc = create_subcommand('back')
 			node_bid = create_backup_id()
@@ -507,6 +511,7 @@ class CommandManager:
 				set_confirm_able(node)
 				set_fail_soft_able(node)
 				set_no_verify_able(node)
+				set_child_to_export_able(node)
 				node.runs(self.cmd_back)
 			return node_sc
 

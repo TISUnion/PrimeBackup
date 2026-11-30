@@ -1,3 +1,4 @@
+from pathlib import Path
 from typing import Optional
 
 from mcdreforged.api.all import CommandSource, RText, RColor
@@ -19,12 +20,13 @@ from prime_backup.utils.timer import Timer
 
 
 class RestoreBackupTask(HeavyTask[None]):
-	def __init__(self, source: CommandSource, backup_id: Optional[int] = None, needs_confirm: bool = True, fail_soft: bool = False, verify_blob: bool = True):
+	def __init__(self, source: CommandSource, backup_id: Optional[int] = None, needs_confirm: bool = True, fail_soft: bool = False, verify_blob: bool = True, child_to_export: Optional[Path] = None):
 		super().__init__(source)
 		self.backup_id = backup_id
 		self.needs_confirm = needs_confirm
 		self.fail_soft = fail_soft
 		self.verify_blob = verify_blob
+		self.child_to_export = child_to_export
 		self.__can_abort = False
 
 	@property
@@ -109,6 +111,8 @@ class RestoreBackupTask(HeavyTask[None]):
 				fail_soft=self.fail_soft,
 				verify_blob=self.verify_blob,
 				retain_patterns=self.config.backup.retain_patterns,
+				child_to_export=self.child_to_export,
+				recursively_export_child=True,
 			).run()
 			cost_restore = timer.get_and_restart()
 		except Exception as e:

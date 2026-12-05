@@ -249,9 +249,6 @@ class ExportBackupToDirectoryAction(_ExportBackupActionBase):
 		self.recursively_export_child = recursively_export_child
 		self.retain_patterns: List[str] = retain_patterns or []
 
-		if self.restore_mode and self.child_to_export is not None:
-			raise ValueError('restore mode does not support exporting child')
-
 	@classmethod
 	def __set_attrs(cls, file: schema.File, file_path: Path):
 		# reference: tarfile.TarFile.extractall, tarfile.TarFile._extract_member
@@ -399,7 +396,7 @@ class ExportBackupToDirectoryAction(_ExportBackupActionBase):
 					continue
 				if rel_path != Path('.') and not self.recursively_export_child:
 					continue
-				add_export_item(file, Path(self.child_to_export.name) / rel_path)
+				add_export_item(file, Path(self.child_to_export.name) if not self.restore_mode else self.child_to_export / rel_path)
 
 		# 2. do the export
 
@@ -415,12 +412,20 @@ class ExportBackupToDirectoryAction(_ExportBackupActionBase):
 			if self.restore_mode:
 				# in restore mode, recover what it was like
 				# if the backup does not have the target, don't keep the target
-				for target in backup.targets:
-					target_path = self.output_path / target
+				# however, if we're restoring a single path, then ignore the above rule for what's not in that path
+				if self.child_to_export is not None:
+					target_path = self.output_path / self.child_to_export
 					if os.path.lexists(target_path):
-						export_temp_dir.trash_bin.add(target_path, Path(target))
+						export_temp_dir.trash_bin.add(target_path, Path(self.child_to_export))
 					else:
 						export_temp_dir.trash_bin.add_absent(target_path)
+				else:
+					for target in backup.targets:
+						target_path = self.output_path / target
+						if os.path.lexists(target_path):
+							export_temp_dir.trash_bin.add(target_path, Path(target))
+						else:
+							export_temp_dir.trash_bin.add_absent(target_path)
 
 			# parent dir first, so the parent will be added to trash-bin first
 			def get_export_path(item: ExportBackupToDirectoryAction._ExportItem) -> str:

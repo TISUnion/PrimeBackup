@@ -515,6 +515,7 @@ prime_backup:
           §7--confirm§r: 跳过确认步骤，直接开始回档
           §7--fail-soft§r: 在导出过程中跳过导出失败的文件，因此单个文件的失败不会导致整个导出的失败
           §7--no-verify§r: 不校验导出文件的内容
+          §7--child-to-export§r: 仅导出指定的路径
         crontab: |-
           §d【crontab指令帮助】§r
           操作定时作业

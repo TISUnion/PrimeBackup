@@ -515,6 +515,7 @@ prime_backup:
           §7--confirm§r: Skip the confirm step and start the restore directly
           §7--fail-soft§r: Skip files with export failure in the backup, so a single failure will not abort the export
           §7--no-verify§r: Do not verify the exported file contents
+          §7--child-to-export§r: Only export the given path
         crontab: |-
           §d[crontab Command Usage]§r
           Operate crontab jobs
